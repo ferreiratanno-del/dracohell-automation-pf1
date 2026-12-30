@@ -27,12 +27,13 @@ export function registerSettings() {
   const settings = {
     restrictions: setting("Ações durante condições", "Avisa sobre náusea, agonia e compressão severa. No modo restrito, a ação incompatível é cancelada.", "warn",
       {off:"Desligado", warn:"Só avisar", strict:"Bloquear ações incompatíveis"}),
-    health: setting("Condições por pontos de vida", "Opcional. O mestre ativo controla incapacitado, morrendo, inconsciente e cambaleante. Use com PV comuns, sem regras especiais. Não marca morte.", false),
+    health: setting("Condições por pontos de vida", "Opcional. O mestre ativo controla incapacitado, morrendo, inconsciente e cambaleante. Use com PV comuns, sem regras especiais. A morte tem configuração separada.", false),
     levels: setting("Níveis negativos", "Marca ou remove o indicador de drenagem de energia quando o total mudar. As penalidades ficam a cargo do sistema.", false),
     buffs: setting("Sugerir buffs já presentes na ficha", "Ao concluir uma magia, procura nos alvos um único buff inativo com o mesmo nome. Pede confirmação antes de ativar. Sem alvos, procura no conjurador.", false),
     directDamage: setting("Dano direto, sem diálogo", "Aplicar/Metade aplica na hora, sem abrir a janela do PF1. ATENÇÃO: sem o diálogo, o PF1 não desconta resistências, RD nem imunidades — use só em alvos sem essas defesas. Desligado, pede confirmação no diálogo, onde o PF1 calcula tudo.", false),
     reactions: setting("Efeitos ao acertar","Se o item tiver flag hitCondition do modulo, pede confirmacao e aplica a condicao no alvo.",false),
-    tracker: setting("Rastreador de acoes","Conta padrao/movimento/rapida por turno e avisa ao passar do limite.",false),
+    death: setting("Morte por Constituição", "Apenas com saúde automática ativa e derrota automática do Monk desligada. Não ressuscita nem remove morte manual.",false),
+    tracker: setting("Rastreador de acoes","Alertas locais por combatente em combate. Não bloqueia ações extras.",false),
     metamagic: setting("Metamagic (/meta)","Comando /meta cria copia da magia com talento metamagic e nivel ajustado.",false),
     spellbook: setting("Preparacao de spellbook (/preparar)","Comando /preparar restaura as preparacoes diarias das magias do token selecionado.",false),
     buffbook: setting("Compendio de buffs (/buffs)","Comando /buffs aplica buff comum do catalogo no token selecionado.",false),
@@ -40,3 +41,4 @@ export function registerSettings() {
   };
   for (const [key,data] of Object.entries(settings)) game.settings.register(ID, key, data);
 }
+
