@@ -1,3 +1,4 @@
+import {trackAction,registerEconomy} from "./combat.js";
 import {ID, getSetting, report} from "./shared.js";
 
 const key = text => String(text || "").normalize("NFC").trim().toLowerCase();
@@ -22,7 +23,6 @@ export function buffMatches(use) {
 }
 
 export async function hitEffects(use){if(!getSetting('reactions')||!use?.item||use.shared?.reject)return;const condition=use.item.getFlag?.(ID,'hitCondition');if(!condition||!pf1.registry.conditions.has(condition))return;for(const token of Array.from(use.shared?.targets??[])){const actor=token?.actor;if(!actor?.isOwner)continue;const p=document.createElement('p');p.textContent='Aplicar condicao '+condition+' em '+actor.name+' pelo acerto de '+use.item.name+'?';const ok=await foundry.applications.api.DialogV2.confirm({window:{title:'Dracohell | Efeito ao acertar'},content:p.outerHTML,rejectClose:false,yes:{label:'Aplicar'},no:{label:'Cancelar'},defaultYes:false});if(ok&&getSetting('reactions'))await actor.setCondition(condition,true);}}
-const __track=new Map();export function trackAction(use){if(!getSetting('tracker')||!use?.actor||use.shared?.reject)return;const type=use.action?.activation?.type||use.item?.system?.activation?.type||'';const map={standard:'padrao',attack:'padrao',spell:'padrao',move:'movimento',swift:'rapida',immediate:'rapida',full:'completa'};const k=map[type];if(!k)return;const id=use.actor.id;const cur=__track.get(id)||{padrao:0,movimento:0,rapida:0,completa:0};cur[k]++;__track.set(id,cur);const msg='Acoes de '+use.actor.name+': padrao '+cur.padrao+'/1 movimento '+cur.movimento+'/1 rapida '+cur.rapida+'/1'+(cur.completa?' completa '+cur.completa:'');if(cur.padrao>1||cur.movimento>1||cur.rapida>1||cur.completa>1)ui.notifications.warn('Dracohell | '+msg+' - passou do limite do turno.');else ui.notifications.info('Dracohell | '+msg);}
 const METAS={Extend:1,Enlarge:1,Silent:1,Still:1,Reach:1,Empower:2,Maximize:3,Widen:3,Quicken:4};export async function metaDialog(){if(!getSetting('metamagic')){ui.notifications.warn('Dracohell | Ligue Metamagic nas configuracoes do modulo.');return;}const actor=canvas.tokens.controlled[0]?.actor;if(!actor){ui.notifications.warn('Dracohell | Selecione o token do conjurador.');return;}const spells=actor.items.filter(i=>i.type==='spell');if(!spells.length){ui.notifications.warn('Dracohell | Sem magias na ficha.');return;}const so=spells.map(s=>'<option value="'+s.id+'">'+s.name+' (nv '+s.system.level+')</option>').join('');const mo=Object.entries(METAS).map(([n,v])=>'<option value="'+n+'">'+n+' (+'+v+')</option>').join('');const r=await foundry.applications.api.DialogV2.prompt({window:{title:'Dracohell | Metamagic'},content:'<label>Magia <select name="spell">'+so+'</select></label><br><label>Talento <select name="meta">'+mo+'</select></label>',ok:{label:'Criar copia',callback:(e,btn)=>({spell:btn.form.elements.spell.value,meta:btn.form.elements.meta.value})},rejectClose:false});if(!r)return;const src=actor.items.get(r.spell);const data=src.toObject();delete data._id;data.name=src.name+' ('+r.meta+')';data.system.slOffset=(data.system.slOffset||0)+METAS[r.meta];const [copy]=await actor.createEmbeddedDocuments('Item',[data]);ui.notifications.info('Dracohell | Criada '+copy.name+' nivel efetivo '+(copy.system.level+copy.system.slOffset)+'.');}
 export async function prepararDialog(){if(!getSetting('spellbook')){ui.notifications.warn('Dracohell | Ligue Preparacao de spellbook nas configuracoes.');return;}const actor=canvas.tokens.controlled[0]?.actor;if(!actor){ui.notifications.warn('Dracohell | Selecione o token do conjurador.');return;}const spells=actor.items.filter(i=>i.type==='spell');if(!spells.length){ui.notifications.warn('Dracohell | Sem magias na ficha.');return;}const ok=await foundry.applications.api.DialogV2.confirm({window:{title:'Dracohell | Preparar magias'},content:'<p>Restaurar preparacoes diarias de '+actor.name+' ('+spells.length+' magias)?</p>',rejectClose:false});if(!ok)return;const updates=spells.map(s=>({_id:s.id,'system.preparation.value':s.system.preparation?.max??1}));await actor.updateEmbeddedDocuments('Item',updates);const byLevel={};for(const s of spells)byLevel[s.system.level]=(byLevel[s.system.level]||0)+1;const resumo=Object.entries(byLevel).map(([l,n])=>'nv '+l+': '+n).join(', ');ui.notifications.info('Dracohell | '+actor.name+' preparou '+spells.length+' magias ('+resumo+').');}
 const BUFFCATALOG={'Bless':[['1','attack','morale']],'Shield of Faith':[['2','ac','deflection']],'Mage Armor':[['4','ac','deflection']],'Haste':[['1','ac','dodge'],['1','attack','untyped']],'Prayer':[['1','attack','luck'],['1','allSavingThrow','luck']],'Barkskin':[['2','ac','deflection']],'Heroism':[['2','attack','morale'],['2','allSavingThrow','morale']]};export async function buffsDialog(){if(!getSetting('buffbook')){ui.notifications.warn('Dracohell | Ligue Compendio de buffs.');return;}const actor=canvas.tokens.controlled[0]?.actor;if(!actor){ui.notifications.warn('Dracohell | Selecione um token.');return;}const opts=Object.keys(BUFFCATALOG).map(n=>'<option value="'+n+'">'+n+'</option>').join('');const pick=await foundry.applications.api.DialogV2.prompt({window:{title:'Dracohell | Buffs'},content:'<label>Buff <select name="buff">'+opts+'</select></label>',ok:{label:'Aplicar',callback:(e,btn)=>btn.form.elements.buff.value},rejectClose:false});if(!pick)return;let item=actor.items.find(i=>i.type==='buff'&&i.name===pick);if(!item){const changes={};BUFFCATALOG[pick].forEach(([formula,target,type],idx)=>{const id='dh'+idx+Math.random().toString(36).slice(2,8);changes[id]={_id:id,formula,target,type};});let src=null;for(const a of game.actors){src=a.items.find(i=>i.type==='buff');if(src)break;}const data=src?src.toObject():{type:'buff',system:{}};delete data._id;data.name=pick;data.system.changes=changes;data.system.active=false;data.system.level=data.system.level||1;[item]=await actor.createEmbeddedDocuments('Item',[data]);}if(item.setActive)await item.setActive(true);else await item.update({'system.active':true});ui.notifications.info('Dracohell | Buff '+pick+' ativo em '+actor.name+'.');}
@@ -30,7 +30,8 @@ const BUFFCATALOG={'Bless':[['1','attack','morale']],'Shield of Faith':[['2','ac
 export async function afterAction(use) {
   if (!use || finished.has(use)) return;
   finished.add(use);
-  try{trackAction(use);await hitEffects(use);}catch(e){report("Efeito ao acertar",e);}
+  try{trackAction(use);}catch(e){report("Contagem de ações",e);}
+  try{await hitEffects(use);}catch(e){report("Efeito ao acertar",e);}
   if (!getSetting("buffs")) return;
   for (const {actor,item} of buffMatches(use)) {
     if (pending.has(item)) continue;
@@ -61,7 +62,7 @@ let featuresRegistered = false;
 export function registerBuffFeatures() {
   if (featuresRegistered) return;
   featuresRegistered = true;
-  Hooks.on("updateCombat", c => { const a = c.combatant?.actor; if (a) __track.delete(a.id); });
+  registerEconomy();
   const cmds = globalThis.foundry?.applications?.sidebar?.tabs?.ChatLog?.CHAT_COMMANDS;
   if (cmds) {
     if (!cmds.meta) cmds.meta = {rgx:/^\/meta$/i, fn:async () => { await metaDialog(); return false; }};
@@ -83,7 +84,8 @@ export async function runMigration() {
     const v = Number(game.settings.get(ID, "schemaVersion") || 0);
     if (v < 2) {
       await game.settings.set(ID, "schemaVersion", 2);
-      ui.notifications.info("Dracohell | Migracao concluida: esquema " + v + " -> 2 (v0.2.0).");
+      ui.notifications.info("Dracohell | Migracao concluida: esquema " + v + " -> 2.");
     }
   } catch (e) { console.error(e); }
 }
+
