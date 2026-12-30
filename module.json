@@ -1,8 +1,8 @@
 {
   "id": "dracohell-automation-pf1",
   "title": "Dracohell Automation PF1 (beta)",
-  "description": "Dracohell PF1 12.1. Economia de ações, ataques de oportunidade e morte por Constituição opcional. Beta.",
-  "version": "0.3.0",
+  "description": "Beta PF1 12.1. Painel do mestre, comparação com CA, críticos e importação assistida em lote.",
+  "version": "0.4.0",
   "compatibility": {
     "minimum": "14.371",
     "maximum": "14",
@@ -43,7 +43,8 @@
     }
   ],
   "esmodules": [
-    "src/main.js"
+    "src/main.js",
+    "operations.js"
   ],
   "languages": [
     {
@@ -61,6 +62,6 @@
   "license": "LICENSE",
   "socket": false,
   "url": "https://github.com/ferreiratanno-del/dracohell-automation-pf1",
-  "manifest": "https://raw.githubusercontent.com/ferreiratanno-del/dracohell-automation-pf1/v0.3.0/module.json",
-  "download": "https://github.com/ferreiratanno-del/dracohell-automation-pf1/archive/refs/tags/v0.3.0.zip"
+  "manifest": "https://raw.githubusercontent.com/ferreiratanno-del/dracohell-automation-pf1/beta-0.4.0/module.json",
+  "download": "https://github.com/ferreiratanno-del/dracohell-automation-pf1/archive/refs/heads/beta-0.4.0.zip"
 }
