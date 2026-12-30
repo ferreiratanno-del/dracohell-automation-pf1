@@ -1,11 +1,12 @@
 {
   "id": "dracohell-automation-pf1",
   "title": "Dracohell Automation PF1 (beta)",
-  "description": "Adaptação parcial e independente do Nevela's Automation Suite 3.0.3 para PF1 12.1. Condições, ações, dano por /as e buffs da ficha. Use em um mundo de teste, com os módulos de origem desligados. Digite /draco no chat para conferir as integrações.",
-  "version": "0.2.0",
+  "description": "Dracohell PF1 12.1. Economia de ações, ataques de oportunidade e morte por Constituição opcional. Beta.",
+  "version": "0.3.0",
   "compatibility": {
     "minimum": "14.371",
-    "maximum": "14"
+    "maximum": "14",
+    "verified": "14.371"
   },
   "relationships": {
     "systems": [
@@ -59,7 +60,7 @@
   "readme": "README.md",
   "license": "LICENSE",
   "socket": false,
-  "manifest": "https://raw.githubusercontent.com/ferreiratanno-del/dracohell-automation-pf1/main/module.json",
-  "download": "https://github.com/ferreiratanno-del/dracohell-automation-pf1/releases/download/v0.2.0/Dracohell-Automation-PF1-0.2.0.zip",
-  "url": "https://github.com/ferreiratanno-del/dracohell-automation-pf1"
+  "url": "https://github.com/ferreiratanno-del/dracohell-automation-pf1",
+  "manifest": "https://raw.githubusercontent.com/ferreiratanno-del/dracohell-automation-pf1/v0.3.0/module.json",
+  "download": "https://github.com/ferreiratanno-del/dracohell-automation-pf1/archive/refs/tags/v0.3.0.zip"
 }
