@@ -1,0 +1,17 @@
+import {makeLedger,classify,capacity,trackAction} from "../src/combat.js";
+import {desiredConditions} from "../src/healthConditions.js";
+import {checks} from "./checks.js";
+import assert from "node:assert/strict";
+const a={id:'a',items:[],statuses:new Set(),system:{abilities:{dex:{mod:3}}}};
+const b={...a,items:[{type:"feat",name:"Reflexos de Combate"}]};
+const results=checks(makeLedger,classify,capacity,desiredConditions,a,b,{activation:{type:"attack"}});
+assert.deepEqual(results.filter(r=>!r[1]),[]);
+let warn=0;
+globalThis.ui={notifications:{warn(){warn++},info(){}}};
+globalThis.game={settings:{get:()=>true},combat:null};
+const use={actor:b,action:{activation:{type:"aoo"}}};
+trackAction(use);
+game.combat={started:true,round:1,id:"a",combatant:{id:"a"},combatants:[{actor:b,id:"a"}]};
+for(let i=0;i<4;i++)trackAction(use);
+assert.equal(warn,0);trackAction(use);assert.equal(warn,1);
+console.log(results.length+" checks OK. AdO 4/4 OK, 5/4 alerta.");
