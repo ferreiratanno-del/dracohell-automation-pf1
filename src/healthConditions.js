@@ -1,7 +1,7 @@
 import { MODULE, ID, getSetting, report } from './shared.js';
 
 const HEALTH_CONDITION_FLAG = 'healthCondition';
-const HEALTH_CONDITIONS = new Set(['unconscious', 'staggered', 'dying', 'stable', 'disabled', 'energyDrained']);
+const HEALTH_CONDITIONS = new Set(['dead','unconscious', 'staggered', 'dying', 'stable', 'disabled', 'energyDrained']);
 
 export async function setHealthCondition(actor, conditionId, enabled) {
   if (!HEALTH_CONDITIONS.has(conditionId)) throw new Error(`Unsupported health condition: ${conditionId}`);
@@ -38,14 +38,20 @@ export async function setHealthCondition(actor, conditionId, enabled) {
 // Process the latest document state only on one GM client. Writes are serialized per actor.
 const queues = new WeakMap();
 const healthIds = ["disabled", "dying", "unconscious", "staggered"];
-export function desiredConditions(actor) {
+export function desiredConditions(actor, death=false) {
   const hp = actor.system?.attributes?.hp;
   const lethal = hp?.value;
   const nonlethal = hp?.nonlethal ?? 0;
   const con = actor.system?.abilities?.con?.total;
   if (!Number.isFinite(lethal) || !Number.isFinite(nonlethal) || nonlethal < 0 ||
       !(hp?.max > 0) || !Number.isFinite(con) || con <= 0) return null;
-  if (actor.statuses.has("dead") || lethal <= -con || actor.statuses.has("stable")) return null;
+  if (actor.statuses.has("dead")) return null;
+  if (lethal <= -con) {
+    if (!death || actor.system?.abilities?.con?.isAbsent || actor.getConditionImmunities?.()?.has("dead")) return null;
+    if (Array.from(actor.items ?? []).some(i=>/hard to kill|difícil de matar|deathless|beyond morality/i.test(i.name)))return null;
+    return new Set(["dead"]);
+  }
+  if(actor.statuses.has("stable"))return null;
   if (lethal < 0) {
     // Do not guess an exception when an actor may stay conscious at negative HP.
     if (Array.from(actor.items ?? []).some(i => i.type === "feat" &&
@@ -67,7 +73,9 @@ async function reconcile(actor, hpChanged, levelsChanged) {
   if (!hpChanged || !getSetting("health")) return;
   const rules = game.settings.get("pf1", "healthConfig")?.getActorConfig?.(actor)?.rules;
   if (!rules || rules.useWoundsAndVigor) return;
-  const desired = desiredConditions(actor);
+  const monk="monks-combat-details";
+  const conflict=game.modules.get(monk)?.active && game.settings.get(monk,"auto-defeated")!=="none";
+  const desired = desiredConditions(actor,getSetting("death")&&!conflict);
   if (desired === null) return;
   for (const id of healthIds) if (!desired.has(id)) await setHealthCondition(actor,id,false);
   for (const id of desired) await setHealthCondition(actor,id,true);
@@ -77,8 +85,8 @@ export function updateHealth(actor, change) {
   if (!game.user.isGM || game.users?.activeGM?.id !== game.user.id || !actor?.isOwner ||
       !["character","npc"].includes(actor.type)) return;
   const attrs = change?.system?.attributes;
-  const hpChanged = getSetting("health") && ["value","offset","nonlethal"].some(k =>
-    attrs?.hp?.[k] !== undefined || change?.["system.attributes.hp." + k] !== undefined);
+  const hpChanged = getSetting("health") && (change?.system?.abilities?.con !== undefined || ["value","offset","nonlethal"].some(k =>
+    attrs?.hp?.[k] !== undefined || change?.["system.attributes.hp." + k] !== undefined));
   const levelChanged = getSetting("levels") &&
     (attrs?.energyDrain !== undefined || change?.["system.attributes.energyDrain"] !== undefined);
   if (!hpChanged && !levelChanged) return;
@@ -88,3 +96,4 @@ export function updateHealth(actor, change) {
   queues.set(actor, task);
   return task;
 }
+
