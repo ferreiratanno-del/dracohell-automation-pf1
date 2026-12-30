@@ -68,7 +68,8 @@ beforeEach(() => {
 });
 
 test("Manifesto isolado, sem atualizador do original, todos os arquivos existem",()=>{
-  assert.equal(manifest.id,ID); assert(!manifest.manifest && !manifest.download);
+  assert.equal(manifest.id,ID); assert.equal(manifest.manifest,"https://raw.githubusercontent.com/ferreiratanno-del/dracohell-automation-pf1/beta-0.4.0/module.json");
+  assert.equal(manifest.download,"https://github.com/ferreiratanno-del/dracohell-automation-pf1/archive/refs/heads/beta-0.4.0.zip");
   assert.equal(manifest.relationships.systems[0].id,"pf1");
   assert.deepEqual(manifest.relationships.conflicts.map(m=>m.id),CONFLICTS);
   const all=[...manifest.esmodules,manifest.license,...manifest.languages.map(l=>l.path)];
@@ -285,4 +286,25 @@ test("Sistema incompatível (dnd5e): nenhum comando ou automação é registrado
     assert(!hooks.has(h),h);
   assert(!registry.has("anchored"));
   assert.equal(game.modules.get(ID).api,undefined);
+});
+
+import {judge,net,mitigation,die} from "../operations.js";
+test("CA e críticos",()=>{
+ assert.equal(judge(1,80,10).hit,false);
+ assert.deepEqual(judge(20,20,80),{hit:true,threat:true});
+ assert.equal(judge(19,24,25,19).threat,false);
+ assert.equal(judge(19,25,25,19).threat,true);
+ assert.equal(die({terms:[{faces:20,results:[{result:19,active:false},{result:7}]}]}),7);
+ assert.throws(()=>judge(0,0,5));
+});
+test("Defesas e arredondamento por parcela",()=>{
+ const raw="DR 5/magic; Immune electricity, sleep; Resist fire 10; SR 24 Weaknesses vulnerability to cold OFFENSE";
+ assert.equal(mitigation(raw,"fire").res,10);
+ assert(mitigation(raw,"electricity").immune);
+ assert(mitigation(raw,"cold").vuln);
+ assert.equal(net(11,5),6);
+ assert.equal(net(11,0,10,false,false,true),0);
+ assert.equal(net(11,0,0,true),0);
+ assert.equal(net(11,0,0,false,true),16);
+ assert.throws(()=>net(5,2,3));
 });
